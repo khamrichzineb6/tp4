@@ -11,18 +11,19 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: Location } | null)?.from;
+  const destination = from ? `${from.pathname}${from.search}${from.hash}` : "/feed";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(null); setPending(true);
-    try { await login(username, password); navigate(from ? `${from.pathname}${from.search}${from.hash}` : "/feed", { replace: true }); }
+    try { await login(username, password); navigate(destination, { replace: true }); }
     catch (err) { setError(err instanceof Error ? err.message : "Erreur"); }
     finally { setPending(false); }
   }
   if (status === "loading") return <p className="feed-status">Vérification de la session…</p>;
-  if (status === "authed") return <Navigate to="/feed" replace />;
+  if (status === "authed") return <Navigate to={destination} replace />;
   return <Layout header={<Header />}><h2>Connexion</h2><form onSubmit={handleSubmit}>
     <Field id="username" label="Identifiant"><input id="username" className="post-form__input" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required /></Field>
     <Field id="password" label="Mot de passe"><input id="password" className="post-form__input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></Field>
