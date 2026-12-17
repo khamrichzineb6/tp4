@@ -1,21 +1,11 @@
+import { NavLink } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import "./Header.css";
-
-interface HeaderProps {
-  followingCount: number;
-}
-
-export function Header({ followingCount }: HeaderProps) {
-  return (
-    <div className="header">
-      <span className="header__logo" aria-hidden="true">C</span>
-      <div>
-        <h1 className="header__title">Chirpy</h1>
-        <p className="header__tagline">
-          {followingCount === 0
-            ? "Vous ne suivez encore personne."
-            : `Vous suivez ${followingCount} compte${followingCount > 1 ? "s" : ""}.`}
-        </p>
-      </div>
-    </div>
-  );
+export function Header() {
+  const { user, logout } = useAuth();
+  return <div className="header">
+    <NavLink to="/feed" className="header__logo" aria-label="Chirpy, accueil">C</NavLink>
+    <h1 className="header__title">Chirpy</h1>
+    <nav className="header__nav">{user ? <><NavLink to={`/profile/${encodeURIComponent(user.username)}`}>@{user.username}</NavLink><button type="button" className="btn btn--outline btn--sm" onClick={logout}>Déconnexion</button></> : <NavLink to="/login">Connexion</NavLink>}</nav>
+  </div>;
 }

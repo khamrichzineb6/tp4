@@ -27,3 +27,5 @@
   font-size: 14px;
   color: var(--c-text-muted);
 }
+.header__nav { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+.header__nav a.active { font-weight: bold; text-decoration: underline; }

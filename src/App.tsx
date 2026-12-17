@@ -1,101 +1,17 @@
-import { useState } from "react";
-import { Feed } from "./components/Feed";
-import { FeedToolbar } from "./components/FeedToolbar";
-import type { SortMode } from "./components/FeedToolbar";
-import { Header } from "./components/Header";
-import { Layout } from "./components/Layout";
-import { NewPostForm } from "./components/NewPostForm";
-import { SuggestionList } from "./components/SuggestionList";
-import { useCreatePost } from "./hooks/useCreatePost";
-import { useMe } from "./hooks/useMe";
-import { usePosts } from "./hooks/usePosts";
-import type { User } from "./types";
-
-function App() {
-  // Données du serveur : dans le cache de TanStack Query, jamais dans un useState.
-  const { data: posts = [], isPending, error, refetch } = usePosts();
-  const { data: me, error: meError } = useMe();
-  const createPost = useCreatePost();
-
-  // État d'interface : reste local, le serveur n'en sait rien.
-  const [followedIds, setFollowedIds] = useState<string[]>([]); // pas de route « suivre » côté backend
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortMode>("recent");
-
-  function toggleFollow(userId: string) {
-    setFollowedIds((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
-    );
-  }
-
-  // Valeurs dérivées des données du serveur, recalculées à chaque rendu.
-  const q = query.trim().toLowerCase();
-  const visiblePosts = posts
-    .filter((p) => q === "" || p.content.toLowerCase().includes(q))
-    .filter((p) => sort !== "favorites" || p.favoritedByMe) // E3 : le filtre est dérivé
-    .toSorted((a, b) =>
-      sort === "popular" ? b.likes - a.likes : b.createdAt.localeCompare(a.createdAt),
-    );
-
-  // Plus de liste d'utilisateurs en dur : les auteurs du fil, sauf moi, sans doublon.
-  const authors = new Map<string, User>();
-  for (const p of posts) {
-    if (p.author.id !== me?.id) authors.set(p.author.id, p.author);
-  }
-  const suggestions = [...authors.values()];
-
-  const emptyMessage =
-    q !== "" ? `Aucun post ne contient « ${query.trim()} »`
-    : sort === "favorites" ? "Aucun favori pour l'instant"
-    : undefined;
-
-  let main;
-  if (isPending) {
-    main = <p className="feed-status" aria-live="polite">Chargement…</p>;
-  } else if (error) {
-    main = (
-      <div className="feed-status feed-status--error" role="alert">
-        <p>Impossible de charger le fil : {error.message}</p>
-        <button type="button" className="btn btn--outline btn--sm" onClick={() => refetch()}>
-          Réessayer
-        </button>
-      </div>
-    );
-  } else {
-    main = (
-      <>
-        <FeedToolbar query={query} onQueryChange={setQuery} sort={sort} onSortChange={setSort} />
-        <Feed posts={visiblePosts} currentUserId={me?.id} emptyMessage={emptyMessage} />
-      </>
-    );
-  }
-
-  return (
-    <Layout
-      header={<Header followingCount={followedIds.length} />}
-      sidebar={
-        <SuggestionList
-          users={suggestions}
-          followedIds={followedIds}
-          onToggleFollow={toggleFollow}
-        />
-      }
-    >
-      {meError && !isPending && !error && (
-        // Le fil charge mais /auth/me échoue : le token est en cause, pas le réseau.
-        // Le backend régénère ses utilisateurs (et leurs ids) à chaque redémarrage : l'ancien token ne vaut plus rien.
-        <p className="feed-status feed-status--error" role="alert">
-          Token de développement refusé ({meError.message}). Refaites l'étape 1.4 et relancez npm run dev.
-        </p>
-      )}
-      <NewPostForm
-        onCreate={(content) => createPost.mutateAsync(content)}
-        pending={createPost.isPending}
-        serverError={createPost.error?.message}
-      />
-      {main}
-    </Layout>
-  );
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AuthProvider } from "./context/AuthProvider";
+import { FeedPage } from "./pages/FeedPage";
+import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { RegisterPage } from "./pages/RegisterPage";
+export default function App() {
+  return <BrowserRouter><AuthProvider><Routes>
+    <Route path="/" element={<Navigate to="/feed" replace />} />
+    <Route path="/login" element={<LoginPage />} />
+    <Route path="/register" element={<RegisterPage />} />
+    <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
+    <Route path="/profile/:username" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+    <Route path="*" element={<main><h1>Page introuvable</h1><Link to="/feed">Retour au fil</Link></main>} />
+  </Routes></AuthProvider></BrowserRouter>;
 }
-
-export default App;
