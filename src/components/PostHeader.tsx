@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { User } from "../types";
 import { formatFullDate, formatRelativeTime } from "../utils/date";
 import { Avatar } from "./Avatar";
@@ -12,7 +13,7 @@ export function PostHeader({ author, createdAt }: PostHeaderProps) {
     <div className="post-card__header">
       <Avatar user={author} />
       <div className="post-card__meta">
-        <span className="post-card__name">{author.displayName}</span>
+        <Link className="post-card__name" to={`/profile/${encodeURIComponent(author.username)}`}>{author.displayName}</Link>
         <span className="post-card__sub">
           @{author.username} ·{" "}
           <time dateTime={createdAt} title={formatFullDate(createdAt)}>

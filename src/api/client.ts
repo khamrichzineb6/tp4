@@ -13,6 +13,7 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
     },
   });
   if (!res.ok) {
+    if (res.status === 401 && token) window.dispatchEvent(new Event("chirpy:logout"));
     // fetch ne lève pas d'erreur sur un 4xx/5xx : on le fait ici, avec le message du backend.
     const body: { error?: string } = await res.json().catch(() => ({}));
     throw new Error(body.error ?? `HTTP ${res.status}`);
